@@ -1,0 +1,8 @@
+{
+  "firestore": {
+    "databaseId": "ai-studio-embragtihelpdesk-37ec10b9-03d7-4226-a63f-3fd3365d34ca",
+    "rules": "firestore.rules",
+    "edition": "ENTERPRISE",
+    "dataAccessMode": "FIRESTORE_NATIVE"
+  }
+}
