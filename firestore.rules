@@ -12,8 +12,17 @@ service cloud.firestore {
     }
 
     function canAccessTenantDocument() {
-      return resource.data.tenantDomain != null
-        && emailMatchesTenant(resource.data.tenantDomain);
+      return (
+        (
+          resource.data.tenantDomain != null
+          && emailMatchesTenant(resource.data.tenantDomain)
+        )
+        ||
+        (
+          resource.data.tenantDomain == null
+          && emailMatchesTenant('embrag.com.br')
+        )
+      );
     }
 
     function canCreateTenantDocument() {

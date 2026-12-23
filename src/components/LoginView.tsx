@@ -54,6 +54,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
         setErrorMessage('A janela de autenticação foi fechada antes de concluir o login.');
       } else if (err.code === 'auth/popup-blocked') {
         setErrorMessage('Pop-ups bloqueados no navegador. Por favor, autorize pop-ups para entrar com o Google.');
+      } else if (err.code === 'auth/unauthorized-domain') {
+        setErrorMessage(
+          `Este endereço não está autorizado no Firebase Authentication: ${window.location.hostname}. Cadastre-o em Firebase Console > Authentication > Settings > Authorized domains.`
+        );
       } else {
         setErrorMessage(
           err.message || 'Erro durante a autenticação. Verifique sua conexão e tente novamente.'
@@ -201,7 +205,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </div>
           </div>
 
-          {/* Fast Access / Demo Profiles */}
+          {/* Fast Access / Demo Profiles - available only during local development */}
+          {import.meta.env.DEV && (
           <div className="mt-8 pt-6 border-t border-slate-800/60">
             <span
               className={`text-[11px] font-bold uppercase tracking-wider block text-center mb-3 ${
@@ -253,6 +258,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               </button>
             </div>
           </div>
+          )}
         </div>
       </main>
 
