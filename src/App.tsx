@@ -252,6 +252,7 @@ export default function App() {
     const unsubscribe = subscribeToCloudTickets(
       currentUser.role,
       currentUser.email,
+      currentUser.corporateDomain,
       (cloudTickets) => {
         // Unconditionally update tickets state with real-time Firestore list
         setTickets(cloudTickets);
@@ -272,6 +273,7 @@ export default function App() {
     if (!currentUser || currentUser.role !== 'admin') return;
 
     const unsubscribeEq = subscribeToEquipment(
+      currentUser.corporateDomain,
       (cloudEquipments) => {
         if (cloudEquipments.length > 0) {
           setEquipments(cloudEquipments);
@@ -289,6 +291,7 @@ export default function App() {
 
     const unsubscribeMov = subscribeToEquipmentMovements(
       null,
+      currentUser.corporateDomain,
       (cloudMovements) => {
         if (cloudMovements.length > 0) {
           setMovements(cloudMovements);
@@ -304,6 +307,7 @@ export default function App() {
     );
 
     const unsubscribeTerms = subscribeToDeliveryTerms(
+      currentUser.corporateDomain,
       (cloudTerms) => {
         if (cloudTerms.length > 0) {
           setDeliveryTerms(cloudTerms);
@@ -410,15 +414,19 @@ export default function App() {
 
   // 1. Ticket Created Action
   const handleCreateTicket = async (newTicket: Ticket) => {
-    const updated = [newTicket, ...tickets];
+    const tenantTicket = {
+      ...newTicket,
+      tenantDomain: currentUser?.corporateDomain || newTicket.tenantDomain,
+    } as Ticket;
+    const updated = [tenantTicket, ...tickets];
     setTickets(updated);
     saveStoredTickets(updated);
 
     // Instant local cross-tab broadcast (<2ms)
-    realtimeSync.broadcast({ type: 'TICKET_CREATED', ticket: newTicket });
+    realtimeSync.broadcast({ type: 'TICKET_CREATED', ticket: tenantTicket });
 
     // Cloud Firestore persistence
-    saveCloudTicket(newTicket).catch((e) => logger.warn('Sync cloud ticket', e));
+    saveCloudTicket(tenantTicket).catch((e) => logger.warn('Sync cloud ticket', e));
 
     if (currentUser) {
       recordAuditLog({
@@ -430,7 +438,7 @@ export default function App() {
         performedByEmail: currentUser.email,
         performedByName: currentUser.name,
         performedByRole: currentUser.role,
-        details: `Chamado ${newTicket.code} criado com prioridade ${newTicket.priority.toUpperCase()}`,
+        details: `Chamado ${tenantTicket.code} criado com prioridade ${tenantTicket.priority.toUpperCase()}`,
         timestamp: new Date().toISOString(),
         metadata: { category: newTicket.category, department: newTicket.department },
       });
@@ -755,11 +763,15 @@ export default function App() {
 
   // Inventory Handlers (Restricted to Admin)
   const handleSaveEquipment = async (equipment: Equipment, isNew: boolean) => {
+    const tenantEquipment = {
+      ...equipment,
+      tenantDomain: currentUser?.corporateDomain || equipment.tenantDomain,
+    };
     let updatedList: Equipment[];
     if (isNew) {
-      updatedList = [equipment, ...equipments];
+      updatedList = [tenantEquipment, ...equipments];
     } else {
-      updatedList = equipments.map((e) => (e.id === equipment.id ? equipment : e));
+      updatedList = equipments.map((e) => (e.id === equipment.id ? tenantEquipment : e));
     }
 
     setEquipments(updatedList);
@@ -767,10 +779,10 @@ export default function App() {
 
     realtimeSync.broadcast({
       type: isNew ? 'EQUIPMENT_CREATED' : 'EQUIPMENT_UPDATED',
-      equipment,
+      equipment: tenantEquipment,
     });
 
-    saveCloudEquipment(equipment).catch((e) => logger.warn('Sync cloud equipment', e));
+    saveCloudEquipment(tenantEquipment).catch((e) => logger.warn('Sync cloud equipment', e));
 
     if (currentUser) {
       recordAuditLog({
@@ -792,6 +804,9 @@ export default function App() {
   };
 
   const handleSaveMovement = async (movement: EquipmentMovement, updatedEquipment: Equipment) => {
+    const tenantDomain = currentUser?.corporateDomain || movement.tenantDomain;
+    movement = { ...movement, tenantDomain };
+    updatedEquipment = { ...updatedEquipment, tenantDomain };
     // 1. Update equipment state & storage
     const updatedEquipments = equipments.map((e) =>
       e.id === updatedEquipment.id ? updatedEquipment : e
@@ -852,6 +867,10 @@ export default function App() {
   };
 
   const handleSaveDeliveryTerm = async (term: DeliveryTerm) => {
+    term = {
+      ...term,
+      tenantDomain: currentUser?.corporateDomain || term.tenantDomain,
+    };
     const existing = deliveryTerms;
     const idx = existing.findIndex((t) => t.id === term.id);
     let updated: DeliveryTerm[];
@@ -987,6 +1006,10 @@ export default function App() {
     return (
       <LoginView
         allowedDomains={config.allowedDomains}
+        companyName={config.domainBrands?.[config.primaryDomain]?.name || 'Embrag S/A'}
+        logoUrl={config.domainBrands?.[config.primaryDomain]?.logoUrl}
+        logoUrlLight={config.domainBrands?.[config.primaryDomain]?.logoUrlLight}
+        logoUrlDark={config.domainBrands?.[config.primaryDomain]?.logoUrlDark}
         roleAssignments={config.roleAssignments}
         onLoginSuccess={(user) => {
           setCurrentUser(user);
@@ -1011,6 +1034,23 @@ export default function App() {
       {/* Desktop & Mobile Collapsible Sidebar */}
       <Sidebar
         currentView={viewMode}
+        companyName={
+          config.domainBrands?.[currentUser.corporateDomain]?.name ||
+          config.domainBrands?.[config.primaryDomain]?.name ||
+          'Embrag S/A'
+        }
+        logoUrl={
+          config.domainBrands?.[currentUser.corporateDomain]?.logoUrl ||
+          config.domainBrands?.[config.primaryDomain]?.logoUrl
+        }
+        logoUrlLight={
+          config.domainBrands?.[currentUser.corporateDomain]?.logoUrlLight ||
+          config.domainBrands?.[config.primaryDomain]?.logoUrlLight
+        }
+        logoUrlDark={
+          config.domainBrands?.[currentUser.corporateDomain]?.logoUrlDark ||
+          config.domainBrands?.[config.primaryDomain]?.logoUrlDark
+        }
         onViewChange={(v) => setViewMode(v)}
         currentUser={currentUser}
         onOpenNewTicket={() => setIsNewTicketOpen(true)}

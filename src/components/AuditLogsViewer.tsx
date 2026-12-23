@@ -12,7 +12,7 @@ interface AuditLogsViewerProps {
   currentUser: UserProfile;
 }
 
-export const AuditLogsViewer: React.FC<AuditLogsViewerProps> = ({ currentUser: _currentUser }) => {
+export const AuditLogsViewer: React.FC<AuditLogsViewerProps> = ({ currentUser }) => {
   const { theme } = useTheme();
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -20,7 +20,7 @@ export const AuditLogsViewer: React.FC<AuditLogsViewerProps> = ({ currentUser: _
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = subscribeToAuditLogs((entries: AuditLogEntry[]) => {
+    const unsubscribe = subscribeToAuditLogs(currentUser.corporateDomain, (entries: AuditLogEntry[]) => {
       setLogs(entries);
       setLoading(false);
     });

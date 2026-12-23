@@ -21,6 +21,10 @@ export type AppViewMode = 'list' | 'kanban' | 'stats' | 'audit' | 'inventory';
 
 interface SidebarProps {
   currentView: AppViewMode;
+  companyName?: string;
+  logoUrl?: string;
+  logoUrlLight?: string;
+  logoUrlDark?: string;
   onViewChange: (view: AppViewMode) => void;
   currentUser: UserProfile | null;
   onOpenNewTicket: () => void;
@@ -35,6 +39,10 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentView,
+  companyName,
+  logoUrl,
+  logoUrlLight,
+  logoUrlDark,
   onViewChange,
   currentUser,
   onOpenNewTicket,
@@ -101,6 +109,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             theme={theme}
             size={collapsed ? 'icon' : 'sidebar'}
             showProductBadge={!collapsed}
+            companyName={companyName}
+            logoUrl={logoUrl}
+            logoUrlLight={logoUrlLight}
+            logoUrlDark={logoUrlDark}
           />
         </div>
 

@@ -16,6 +16,10 @@ import { useTheme } from '../context/ThemeContext';
 
 interface LoginViewProps {
   allowedDomains: string[];
+  companyName?: string;
+  logoUrl?: string;
+  logoUrlLight?: string;
+  logoUrlDark?: string;
   roleAssignments?: UserRoleAssignment[];
   onLoginSuccess: (user: UserProfile) => void;
   mockLogin: (role: 'admin' | 'user' | 'agent', email: string, name: string) => void;
@@ -23,6 +27,10 @@ interface LoginViewProps {
 
 export const LoginView: React.FC<LoginViewProps> = ({
   allowedDomains,
+  companyName = 'Embrag S/A',
+  logoUrl,
+  logoUrlLight,
+  logoUrlDark,
   roleAssignments,
   onLoginSuccess,
   mockLogin,
@@ -66,7 +74,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
           <Building2 className="w-4 h-4 text-emerald-500" />
-          <span>Embrag S/A</span>
+          <span>{companyName}</span>
         </div>
 
         <button
@@ -108,6 +116,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
               theme={theme}
               size="login"
               className="items-center justify-center mb-6"
+              companyName={companyName}
+              logoUrl={logoUrl}
+              logoUrlLight={logoUrlLight}
+              logoUrlDark={logoUrlDark}
             />
 
             {/* Product Name: Helpdesk */}
@@ -246,7 +258,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
       {/* Footer */}
       <footer className="w-full py-4 text-center text-xs text-slate-500">
-        Embrag S/A • Governança & Tecnologia da Informação
+        {companyName} • Governança & Tecnologia da Informação
       </footer>
     </div>
   );

@@ -47,6 +47,7 @@ export interface TicketAttachment {
 
 export interface TicketComment {
   id: string;
+  tenantDomain?: string;
   ticketId: string;
   authorUid: string;
   authorName: string;
@@ -68,6 +69,7 @@ export interface TicketStatusChange {
 
 export interface Ticket {
   id: string;
+  tenantDomain?: string;
   code: string; // e.g. TKT-1042
   title: string;
   description: string;
@@ -107,6 +109,7 @@ export interface Ticket {
 
 export interface AuditLogEntry {
   id: string;
+  tenantDomain?: string;
   ticketId?: string;
   ticketCode?: string;
   action:
@@ -147,6 +150,7 @@ export interface UserRoleAssignment {
 export interface CorporateConfig {
   primaryDomain: string; // 'embrag.com.br'
   allowedDomains: string[]; // ['embrag.com.br']
+  domainBrands?: Record<string, { name: string; logoUrl?: string; logoUrlLight?: string; logoUrlDark?: string }>;
   allowAdminEmergencyBypass: boolean;
   emailNotificationsEnabled: boolean;
   roleAssignments: UserRoleAssignment[];
@@ -162,6 +166,7 @@ export type NotificationType = 'created' | 'status_updated' | 'assigned' | 'new_
 
 export interface HelpdeskNotification {
   id: string;
+  tenantDomain?: string;
   ticketId: string;
   ticketCode: string;
   type: NotificationType;
@@ -218,6 +223,7 @@ export interface EquipmentAssignment {
 
 export interface Equipment {
   id: string; // Document ID
+  tenantDomain?: string;
   internalCode: string; // Código interno único (ex: EQP-101, NB-004)
   assetTag?: string; // Número de patrimônio (opcional, ex: PAT-10492)
   name: string; // Nome ou descrição (ex: Notebook Dell Latitude 5430)
@@ -253,6 +259,7 @@ export type MovementType =
 
 export interface EquipmentMovement {
   id: string;
+  tenantDomain?: string;
   equipmentId: string;
   equipmentCode: string;
   equipmentName: string;
@@ -277,6 +284,7 @@ export interface EquipmentMovement {
 
 export interface DeliveryTerm {
   id: string; // Ex: term-1718293
+  tenantDomain?: string;
   protocol: string; // Ex: EMB-TRM-2026-0042
   equipmentId: string;
   equipmentCode: string;

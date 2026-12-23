@@ -7,6 +7,10 @@ interface EmbragLogoProps {
   size?: LogoSize;
   className?: string;
   showProductBadge?: boolean;
+  logoUrl?: string;
+  logoUrlLight?: string;
+  logoUrlDark?: string;
+  companyName?: string;
 }
 
 export const EmbragLogo: React.FC<EmbragLogoProps> = ({
@@ -14,11 +18,16 @@ export const EmbragLogo: React.FC<EmbragLogoProps> = ({
   size = 'sidebar',
   className = '',
   showProductBadge = false,
+  logoUrl,
+  logoUrlLight,
+  logoUrlDark,
+  companyName = 'Embrag',
 }) => {
-  // Use light logo (dark text + green symbol) on light theme,
-  // and dark logo (white text + green symbol) on dark theme. Both are 100% transparent.
-  const logoUrl =
-    theme === 'light' ? '/assets/embrag-logo-light.png' : '/assets/embrag-logo-dark.png';
+  const resolvedLogoUrl =
+    (theme === 'light'
+      ? logoUrlLight || logoUrl
+      : logoUrlDark || logoUrl) ||
+    (theme === 'light' ? '/assets/embrag-logo-light.png' : '/assets/embrag-logo-dark.png');
 
   // Dimension mapping adhering to guidelines:
   // Login: 240px - 260px width
@@ -34,8 +43,8 @@ export const EmbragLogo: React.FC<EmbragLogoProps> = ({
   return (
     <div className={`inline-flex flex-col items-start ${className}`}>
       <img
-        src={logoUrl}
-        alt="Embrag"
+        src={resolvedLogoUrl}
+        alt={companyName}
         className={`${sizeClasses[size]} transition-all duration-150 select-none`}
         loading="eager"
       />

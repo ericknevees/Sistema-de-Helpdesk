@@ -23,6 +23,13 @@ const STORAGE_KEYS = {
 export const DEFAULT_CONFIG: CorporateConfig = {
   primaryDomain: 'embrag.com.br',
   allowedDomains: ['embrag.com.br'],
+  domainBrands: {
+    'embrag.com.br': {
+      name: 'Embrag S/A',
+      logoUrlLight: '/assets/embrag-logo-light.png',
+      logoUrlDark: '/assets/embrag-logo-dark.png',
+    },
+  },
   allowAdminEmergencyBypass: false,
   emailNotificationsEnabled: true,
   roleAssignments: [
@@ -203,6 +210,21 @@ export function getStoredConfig(): CorporateConfig {
       const parsed: CorporateConfig = JSON.parse(raw);
       if (!parsed.roleAssignments || parsed.roleAssignments.length === 0) {
         parsed.roleAssignments = DEFAULT_CONFIG.roleAssignments;
+      }
+      parsed.domainBrands = {
+        ...DEFAULT_CONFIG.domainBrands,
+        ...(parsed.domainBrands || {}),
+      };
+      if (parsed.domainBrands['embrag.com.br']) {
+        parsed.domainBrands['embrag.com.br'] = {
+          name: parsed.domainBrands['embrag.com.br'].name || 'Embrag S/A',
+          logoUrlLight:
+            parsed.domainBrands['embrag.com.br'].logoUrlLight ||
+            '/assets/embrag-logo-light.png',
+          logoUrlDark:
+            parsed.domainBrands['embrag.com.br'].logoUrlDark ||
+            '/assets/embrag-logo-dark.png',
+        };
       }
       return parsed;
     }

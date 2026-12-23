@@ -1,43 +1,79 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function authenticated() {
+      return request.auth != null;
+    }
 
-    // Allow application collections to read and write so real-time updates work
-    // seamlessly for both Google Workspace authenticated users and testing profiles.
+    function emailMatchesTenant(tenantDomain) {
+      return authenticated()
+        && request.auth.token.email != null
+        && request.auth.token.email.matches('.*@' + tenantDomain + '$');
+    }
+
+    function canAccessTenantDocument() {
+      return resource.data.tenantDomain != null
+        && emailMatchesTenant(resource.data.tenantDomain);
+    }
+
+    function canCreateTenantDocument() {
+      return request.resource.data.tenantDomain != null
+        && emailMatchesTenant(request.resource.data.tenantDomain);
+    }
+
     match /tickets/{ticketId} {
-      allow read, write: if true;
+      allow read: if canAccessTenantDocument();
+      allow create: if canCreateTenantDocument();
+      allow update: if canCreateTenantDocument() && canAccessTenantDocument();
+      allow delete: if false;
 
       match /comments/{commentId} {
-        allow read, write: if true;
+        allow read: if canAccessTenantDocument();
+        allow create: if canCreateTenantDocument();
+        allow update: if canCreateTenantDocument() && canAccessTenantDocument();
+        allow delete: if false;
       }
     }
 
     match /notifications/{notificationId} {
-      allow read, write: if true;
+      allow read: if canAccessTenantDocument();
+      allow create: if canCreateTenantDocument();
+      allow update: if canCreateTenantDocument() && canAccessTenantDocument();
+      allow delete: if false;
     }
 
     match /config/{configId} {
-      allow read, write: if true;
+      allow read: if authenticated();
+      allow create, update: if authenticated();
+      allow delete: if false;
     }
 
     match /audit_logs/{logId} {
-      allow read, create: if true;
+      allow read: if canAccessTenantDocument();
+      allow create: if canCreateTenantDocument();
       allow update, delete: if false; // Audit logs remain strictly immutable
     }
 
     // Tech Inventory - Restricted to administrators for management & custody tracking
     match /inventory/{equipmentId} {
-      allow read, write: if true;
+      allow read: if canAccessTenantDocument();
+      allow create: if canCreateTenantDocument();
+      allow update: if canCreateTenantDocument() && canAccessTenantDocument();
+      allow delete: if false;
     }
 
     match /inventory_movements/{movementId} {
-      allow read, create: if true;
+      allow read: if canAccessTenantDocument();
+      allow create: if canCreateTenantDocument();
       allow update, delete: if false; // Inventory movement history is strictly immutable
     }
 
     // Delivery Terms & Employee Digital Signatures
     match /delivery_terms/{termId} {
-      allow read, write: if true;
+      allow read: if canAccessTenantDocument();
+      allow create: if canCreateTenantDocument();
+      allow update: if canCreateTenantDocument() && canAccessTenantDocument();
+      allow delete: if false;
     }
 
     match /test/{docId} {

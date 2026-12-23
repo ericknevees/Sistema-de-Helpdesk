@@ -228,6 +228,7 @@ export async function logoutUser(): Promise<void> {
 export function subscribeToCloudTickets(
   userRole: UserRole,
   userEmail: string,
+  tenantDomain: string,
   onUpdate: (tickets: Ticket[]) => void,
   onError?: (error: any) => void
 ) {
@@ -246,15 +247,18 @@ export function subscribeToCloudTickets(
       allTickets.sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
+      const tenantTickets = allTickets.filter((ticket) =>
+        (ticket.tenantDomain || 'embrag.com.br').toLowerCase() === tenantDomain.toLowerCase()
+      );
 
       if (userRole === 'user') {
         const normalized = userEmail.toLowerCase().trim();
-        const myTickets = allTickets.filter(
+        const myTickets = tenantTickets.filter(
           (t) => (t.requesterEmail || '').toLowerCase().trim() === normalized
         );
         onUpdate(myTickets);
       } else {
-        onUpdate(allTickets);
+        onUpdate(tenantTickets);
       }
     },
     (err) => {
@@ -336,7 +340,11 @@ export async function assignTicketSafely(
  */
 export async function recordAuditLog(entry: AuditLogEntry): Promise<void> {
   try {
-    await setDoc(doc(db, 'audit_logs', entry.id), entry);
+    const tenantDomain =
+      entry.tenantDomain ||
+      (entry.performedByEmail || '').split('@')[1]?.toLowerCase() ||
+      'embrag.com.br';
+    await setDoc(doc(db, 'audit_logs', entry.id), { ...entry, tenantDomain });
     logger.info(`Audit log registrado: ${entry.action}`, {
       ticketCode: entry.ticketCode,
       user: entry.performedByEmail,
@@ -349,14 +357,20 @@ export async function recordAuditLog(entry: AuditLogEntry): Promise<void> {
 /**
  * Subscribe to audit logs (Admin only)
  */
-export function subscribeToAuditLogs(onUpdate: (logs: AuditLogEntry[]) => void) {
+export function subscribeToAuditLogs(
+  tenantDomain: string,
+  onUpdate: (logs: AuditLogEntry[]) => void
+) {
   const q = query(collection(db, 'audit_logs'), orderBy('timestamp', 'desc'));
   return onSnapshot(
     q,
     (snapshot) => {
       const logs: AuditLogEntry[] = [];
       snapshot.forEach((doc) => {
-        logs.push(doc.data() as AuditLogEntry);
+        const log = doc.data() as AuditLogEntry;
+        if ((log.tenantDomain || 'embrag.com.br').toLowerCase() === tenantDomain.toLowerCase()) {
+          logs.push(log);
+        }
       });
       onUpdate(logs);
     },
@@ -401,7 +415,14 @@ export async function addCloudComment(
   ticket?: Ticket
 ): Promise<void> {
   try {
-    await setDoc(doc(db, 'tickets', comment.ticketId, 'comments', comment.id), comment);
+    const tenantDomain =
+      comment.tenantDomain ||
+      (comment.authorEmail || '').split('@')[1]?.toLowerCase() ||
+      'embrag.com.br';
+    await setDoc(
+      doc(db, 'tickets', comment.ticketId, 'comments', comment.id),
+      { ...comment, tenantDomain }
+    );
     const updatePayload: Record<string, any> = {
       commentsCount: newCount,
       updatedAt: new Date().toISOString(),
@@ -429,7 +450,11 @@ export async function addCloudComment(
  */
 export async function saveCloudNotification(notification: HelpdeskNotification): Promise<void> {
   try {
-    await setDoc(doc(db, 'notifications', notification.id), notification);
+    const tenantDomain =
+      notification.tenantDomain ||
+      (notification.recipientEmail || '').split('@')[1]?.toLowerCase() ||
+      'embrag.com.br';
+    await setDoc(doc(db, 'notifications', notification.id), { ...notification, tenantDomain });
   } catch (error) {
     console.warn('Aviso ao sincronizar notificação na nuvem:', error);
   }
@@ -471,6 +496,7 @@ export async function saveCloudConfig(config: CorporateConfig): Promise<void> {
  * Escuta equipamentos em tempo real no Firestore (ordem decrescente por updatedAt)
  */
 export function subscribeToEquipment(
+  tenantDomain: string,
   onUpdate: (equipments: Equipment[]) => void,
   onError?: (err: any) => void
 ) {
@@ -480,7 +506,10 @@ export function subscribeToEquipment(
     (snapshot) => {
       const equipments: Equipment[] = [];
       snapshot.forEach((docSnap) => {
-        equipments.push(docSnap.data() as Equipment);
+        const equipment = docSnap.data() as Equipment;
+        if ((equipment.tenantDomain || 'embrag.com.br').toLowerCase() === tenantDomain.toLowerCase()) {
+          equipments.push(equipment);
+        }
       });
       onUpdate(equipments);
     },
@@ -518,6 +547,7 @@ export async function deleteCloudEquipment(equipmentId: string): Promise<void> {
  */
 export function subscribeToEquipmentMovements(
   equipmentId: string | null,
+  tenantDomain: string,
   onUpdate: (movements: EquipmentMovement[]) => void,
   onError?: (err: any) => void
 ) {
@@ -528,7 +558,9 @@ export function subscribeToEquipmentMovements(
       const movements: EquipmentMovement[] = [];
       snapshot.forEach((docSnap) => {
         const item = docSnap.data() as EquipmentMovement;
-        if (!equipmentId || item.equipmentId === equipmentId) {
+        const inTenant =
+          (item.tenantDomain || 'embrag.com.br').toLowerCase() === tenantDomain.toLowerCase();
+        if (inTenant && (!equipmentId || item.equipmentId === equipmentId)) {
           movements.push(item);
         }
       });
@@ -556,6 +588,7 @@ export async function saveCloudEquipmentMovement(movement: EquipmentMovement): P
  * Escuta os termos de entrega e responsabilidade no Firestore
  */
 export function subscribeToDeliveryTerms(
+  tenantDomain: string,
   onUpdate: (terms: DeliveryTerm[]) => void,
   onError?: (err: any) => void
 ) {
@@ -565,7 +598,10 @@ export function subscribeToDeliveryTerms(
     (snapshot) => {
       const terms: DeliveryTerm[] = [];
       snapshot.forEach((docSnap) => {
-        terms.push(docSnap.data() as DeliveryTerm);
+        const term = docSnap.data() as DeliveryTerm;
+        if ((term.tenantDomain || 'embrag.com.br').toLowerCase() === tenantDomain.toLowerCase()) {
+          terms.push(term);
+        }
       });
       onUpdate(terms);
     },

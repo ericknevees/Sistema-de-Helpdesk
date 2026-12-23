@@ -37,6 +37,9 @@ export const AdminSettingsModal: React.FC<AdminSettingsModalProps> = ({
 
   // State
   const [allowedDomains, setAllowedDomains] = useState<string[]>(config.allowedDomains);
+  const [domainBrands, setDomainBrands] = useState<Record<string, { name: string; logoUrl?: string; logoUrlLight?: string; logoUrlDark?: string }>>(
+    config.domainBrands || {}
+  );
   const [newDomainInput, setNewDomainInput] = useState('');
   const [slaHours, setSlaHours] = useState(config.slaHours);
   const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(
@@ -145,6 +148,10 @@ export const AdminSettingsModal: React.FC<AdminSettingsModalProps> = ({
 
     if (!allowedDomains.includes(clean)) {
       setAllowedDomains([...allowedDomains, clean]);
+      setDomainBrands((prev) => ({
+        ...prev,
+        [clean]: prev[clean] || { name: clean },
+      }));
     }
     setNewDomainInput('');
   };
@@ -161,6 +168,7 @@ export const AdminSettingsModal: React.FC<AdminSettingsModalProps> = ({
     const updated: CorporateConfig = {
       ...config,
       allowedDomains,
+      domainBrands,
       slaHours,
       emailNotificationsEnabled,
       roleAssignments,
@@ -525,28 +533,59 @@ export const AdminSettingsModal: React.FC<AdminSettingsModalProps> = ({
                 {allowedDomains.map((domain) => (
                   <div
                     key={domain}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800"
+                    className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      <span className="font-mono text-sm font-semibold text-slate-200">
-                        @{domain}
-                      </span>
-                      {domain === config.primaryDomain && (
-                        <span className="text-[10px] bg-indigo-500/10 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/20 font-bold uppercase">
-                          Principal
-                        </span>
-                      )}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                        <span className="font-mono text-sm font-semibold text-slate-200">@{domain}</span>
+                        {domain === config.primaryDomain && (
+                          <span className="text-[10px] bg-indigo-500/10 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/20 font-bold uppercase">
+                            Principal
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDomain(domain)}
+                        className="p-1 text-slate-500 hover:text-rose-400 transition-colors rounded"
+                        title="Remover domínio"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveDomain(domain)}
-                      className="p-1 text-slate-500 hover:text-rose-400 transition-colors rounded"
-                      title="Remover domínio"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={domainBrands[domain]?.name || ''}
+                        onChange={(e) => setDomainBrands((prev) => ({
+                          ...prev,
+                          [domain]: { ...prev[domain], name: e.target.value },
+                        }))}
+                        placeholder="Nome da empresa"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-800 bg-slate-900 text-xs text-slate-200"
+                      />
+                      <input
+                        type="url"
+                        value={domainBrands[domain]?.logoUrlLight || ''}
+                        onChange={(e) => setDomainBrands((prev) => ({
+                          ...prev,
+                          [domain]: { ...prev[domain], logoUrlLight: e.target.value },
+                        }))}
+                        placeholder="Logo modo claro (https://...)"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-800 bg-slate-900 text-xs text-slate-200"
+                      />
+                      <input
+                        type="url"
+                        value={domainBrands[domain]?.logoUrlDark || ''}
+                        onChange={(e) => setDomainBrands((prev) => ({
+                          ...prev,
+                          [domain]: { ...prev[domain], logoUrlDark: e.target.value },
+                        }))}
+                        placeholder="Logo modo escuro (https://...)"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-800 bg-slate-900 text-xs text-slate-200"
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
